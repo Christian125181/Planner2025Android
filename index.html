@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Planificador IA 2025-2026</title>
+    
+    <!-- Tailwind CSS (Estilos) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons (Iconos) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #111827; overflow: hidden; }
+        
+        /* Animaciones */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn { animation: fadeIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin { animation: spin 1s linear infinite; }
+
+        /* Scrollbar invisible para estética móvil */
+        .custom-scrollbar::-webkit-scrollbar { width: 0px; }
+        
+        /* Ajustes de zona segura para móviles (Notch/Isla dinámica) */
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 20px); }
+        .pt-safe { padding-top: env(safe-area-inset-top, 10px); }
+
+        /* Estilos Vidrio (Glassmorphism) */
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .glass-header {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="text-white h-screen flex flex-col relative">
+
+    <!-- Fondo Ambientación -->
+    <div class="absolute inset-0 z-0 bg-cover bg-center opacity-30 pointer-events-none" 
+         style="background-image: url('https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?q=80&w=2072&auto=format&fit=crop'); filter: blur(4px);">
+    </div>
+    <div class="absolute inset-0 z-0 bg-gradient-to-br from-indigo-950/90 to-purple-950/90 pointer-events-none"></div>
+
+    <!-- HEADER -->
+    <header class="relative z-10 glass-header pt-safe px-4 pb-4">
+        <div class="flex justify-between items-center pt-2 mb-4">
+            <div class="flex items-center gap-2">
+                <div class="bg-gradient-to-br from-pink-500 to-purple-600 p-2 rounded-lg shadow-lg shadow-pink-500/20">
+                    <i data-lucide="calendar" class="text-white w-5 h-5"></i>
+                </div>
+                <h1 class="text-xl font-bold tracking-tight">Planificador</h1>
+            </div>
+            <div class="flex gap-3 items-center">
+                <!-- Indicador de Estado (Online/Offline) -->
+                <div class="flex items-center gap-1.5 bg-black/30 px-3 py-1.5 rounded-full border border-white/5">
+                    <div id="status-dot" class="w-2 h-2 rounded-full bg-yellow-500 animate-pulse"></div>
+                    <span id="status-text" class="text-[10px] text-gray-300 font-medium uppercase tracking-wider">Cargando</span>
+                </div>
+                <!-- Botón Instalar -->
+                <button id="install-btn" class="bg-white/10 p-2 rounded-full text-white hover:bg-white/20 transition-colors">
+                    <i data-lucide="smartphone" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navegación de Meses -->
+        <div class="flex items-center justify-between glass rounded-2xl p-1">
+            <button id="prev-month" class="p-3 rounded-xl hover:bg-white/10 transition disabled:opacity-30 disabled:cursor-not-allowed text-white">
+                <i data-lucide="chevron-left" class="w-6 h-6"></i>
+            </button>
+            
+            <div class="text-center">
+                <h2 id="month-name" class="text-lg font-bold">Noviembre</h2>
+                <p id="year-name" class="text-xs text-pink-300 font-medium">2025</p>
+            </div>
+
+            <button id="next-month" class="p-3 rounded-xl hover:bg-white/10 transition disabled:opacity-30 disabled:cursor-not-allowed text-white">
+                <i data-lucide="chevron-right" class="w-6 h-6"></i>
+            </button>
+        </div>
+
+        <!-- Barra de Progreso -->
+        <div class="mt-4 px-1">
+            <div class="h-1.5 bg-gray-700/50 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-pink-500 to-purple-500 transition-all duration-500 w-0"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- LISTA DE TAREAS (Contenedor Principal) -->
+    <main id="task-container" class="relative z-10 flex-1 overflow-y-auto p-4 custom-scrollbar pb-32 space-y-3">
+        <!-- El contenido se inyecta vía JavaScript -->
+        <div class="flex justify-center items-center h-40">
+            <i data-lucide="loader-2" class="animate-spin text-pink-400 w-8 h-8"></i>
+        </div>
+    </main>
+
+    <!-- INPUT AREA (Barra inferior flotante) -->
+    <div class="absolute z-20 bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-gray-900 via-gray-900/95 to-transparent pb-safe">
+        <form id="add-task-form" class="flex gap-2 items-center relative">
+            <input
+                type="text"
+                id="task-input"
+                placeholder="Añadir tarea o objetivo..."
+                class="flex-1 bg-gray-800/80 border border-gray-700 backdrop-blur-md rounded-2xl pl-5 pr-12 py-4 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink-500/50 transition-all shadow-lg text-base"
+                autocomplete="off"
+            />
+            
+            <!-- Botón Mágico IA (Oculto por defecto) -->
+            <button 
+                type="button"
+                id="ai-btn"
+                class="absolute right-[5.5rem] p-2 text-purple-300 hover:text-white transition-colors hidden"
+                title="Generar plan con IA"
+            >
+                <i data-lucide="wand-2" class="w-6 h-6"></i>
+            </button>
+
+            <!-- Botón Añadir -->
+            <button 
+                type="submit"
+                id="add-btn"
+                class="bg-pink-600 hover:bg-pink-500 disabled:opacity-50 disabled:scale-95 text-white p-4 rounded-2xl transition-all shadow-lg shadow-pink-900/40 active:scale-90 flex-shrink-0"
+                disabled
+            >
+                <i data-lucide="plus" class="w-6 h-6"></i>
+            </button>
+        </form>
+        <p id="ai-hint" class="text-center text-xs text-purple-300/70 mt-2 hidden animate-fadeIn">
+            ✨ Tip: Toca la varita para desglosar tu objetivo con IA
+        </p>
+    </div>
+
+    <!-- MODAL SUGERENCIAS IA -->
+    <div id="ai-modal" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm hidden animate-fadeIn">
+        <div class="bg-gray-900 border-t sm:border border-gray-700 w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl relative max-h-[80vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <div class="flex items-center gap-2 text-pink-400">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    <h3 class="text-lg font-bold text-white">Sugerencias Mágicas</h3>
+                </div>
+                <button id="close-ai-modal" class="text-gray-500 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <p class="text-gray-400 text-sm mb-4">
+                He desglosado tu objetivo. Selecciona para añadir:
+            </p>
+
+            <div id="ai-list" class="space-y-2 mb-6">
+                <!-- Lista generada dinámicamente -->
+            </div>
+
+            <button 
+                id="accept-ai-btn"
+                class="w-full bg-gradient-to-r from-pink-600 to-purple-600 text-white font-bold py-3 rounded-xl shadow-lg shadow-pink-900/30 active:scale-95 transition-all"
+            >
+                Añadir Tareas
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL INSTALACIÓN -->
+    <div id="install-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm hidden animate-fadeIn">
+        <div class="bg-gray-900 border border-gray-700 w-full max-w-sm rounded-2xl p-6 shadow-2xl relative">
+            <button id="close-install-modal" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+            <div class="flex flex-col items-center text-center space-y-4">
+                <div class="w-16 h-16 bg-pink-600 rounded-2xl flex items-center justify-center shadow-lg shadow-pink-600/20">
+                    <i data-lucide="calendar" class="w-8 h-8 text-white"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white">Instalar en Android</h3>
+                <p class="text-gray-300 text-sm">Esta app funciona mejor como nativa.</p>
+                <div class="bg-gray-800 rounded-xl p-4 text-left w-full space-y-3 text-sm text-gray-300">
+                    <div class="flex items-center gap-3">
+                        <span class="w-6 h-6 flex items-center justify-center bg-gray-700 rounded-full text-xs font-bold">1</span>
+                        <span>Toca los tres puntos <b>⋮</b> en Chrome.</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="w-6 h-6 flex items-center justify-center bg-gray-700 rounded-full text-xs font-bold">2</span>
+                        <span>Selecciona <b>"Añadir a pantalla de inicio"</b>.</span>
+                    </div>
+                </div>
+                <button id="close-install-btn-action" class="w-full bg-white text-black font-bold py-3 rounded-xl hover:bg-gray-200 transition-colors">
+                    Entendido
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGICA JAVASCRIPT -->
+    <script type="module">
+        // Importar Firebase (Versión compatible con módulos)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+        import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+        // ==========================================
+        //  1. CONFIGURACIÓN (¡REEMPLAZA ESTO!)
+        // ==========================================
+        
+        // Configuración de entorno simulada
+        let firebaseConfig;
+        let appId = 'default-app-id';
+        let initialToken = null;
+
+        try {
+            // Intenta leer variables globales si existen (entorno preview)
+            if (typeof __firebase_config !== 'undefined') {
+                firebaseConfig = JSON.parse(__firebase_config);
+                appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                initialToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+            } else {
+                throw new Error("No config found");
+            }
+        } catch (e) {
+            // ----------------------------------------------------
+            // SI DESCARGAS ESTE HTML, PON TU CONFIGURACIÓN AQUÍ:
+            // ----------------------------------------------------
+            firebaseConfig = {
+                apiKey: "TU_API_KEY_FIREBASE",
+                authDomain: "tu-proyecto.firebaseapp.com",
+                projectId: "tu-proyecto",
+                storageBucket: "tu-proyecto.firebasestorage.app",
+                messagingSenderId: "123456789",
+                appId: "1:123456789:web:xxxxxx"
+            };
+        }
+
+        // ----------------------------------------------------
+        // PEGA TU CLAVE DE GEMINI AQUÍ PARA LA I.A.
+        // ----------------------------------------------------
+        const GEMINI_API_KEY = ""; 
+
+        // ==========================================
+        //  2. INICIALIZACIÓN
+        // ==========================================
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        let currentUser = null;
+        let allTasks = {}; 
+        let currentMonthIndex = 0;
+        let aiProposals = [];
+        let selectedAIIndices = [];
+
+        // Generar Línea de Tiempo (Nov 2025 - Jul 2026)
+        const timeline = [];
+        const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+        let y = 2025, m = 10; // Empezar en Nov 2025
+        while (y < 2026 || (y === 2026 && m <= 6)) { // Hasta Julio 2026
+            timeline.push({ name: monthNames[m], year: y, key: `${monthNames[m]} ${y}` });
+            m++; if (m > 11) { m = 0; y++; }
+        }
+
+        // ==========================================
+        //  3. ELEMENTOS DOM
+        // ==========================================
+        const els = {
+            prevBtn: document.getElementById('prev-month'),
+            nextBtn: document.getElementById('next-month'),
+            monthLabel: document.getElementById('month-name'),
+            yearLabel: document.getElementById('year-name'),
+            progressBar: document.getElementById('progress-bar'),
+            taskList: document.getElementById('task-container'),
+            input: document.getElementById('task-input'),
+            form: document.getElementById('add-task-form'),
+            addBtn: document.getElementById('add-btn'),
+            aiBtn: document.getElementById('ai-btn'),
+            aiHint: document.getElementById('ai-hint'),
+            statusDot: document.getElementById('status-dot'),
+            statusText: document.getElementById('status-text'),
+            
+            // Modales IA
+            aiModal: document.getElementById('ai-modal'),
+            aiList: document.getElementById('ai-list'),
+            closeAiModal: document.getElementById('close-ai-modal'),
+            acceptAiBtn: document.getElementById('accept-ai-btn'),
+            
+            // Modales Install
+            installBtn: document.getElementById('install-btn'),
+            installModal: document.getElementById('install-modal'),
+            closeInstallModal: document.getElementById('close-install-modal'),
+            closeInstallAction: document.getElementById('close-install-btn-action')
+        };
+
+        // ==========================================
+        //  4. UI RENDER LOGIC
+        // ==========================================
+        function updateUI() {
+            // Header
+            const current = timeline[currentMonthIndex];
+            els.monthLabel.textContent = current.name;
+            els.yearLabel.textContent = current.year;
+            
+            // Navegación
+            els.prevBtn.disabled = currentMonthIndex === 0;
+            els.nextBtn.disabled = currentMonthIndex === timeline.length - 1;
+            els.prevBtn.style.opacity = currentMonthIndex === 0 ? "0.3" : "1";
+            els.nextBtn.style.opacity = currentMonthIndex === timeline.length - 1 ? "0.3" : "1";
+
+            // Tareas
+            const tasks = allTasks[current.key] || [];
+            
+            // Progreso
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+            els.progressBar.style.width = `${pct}%`;
+
+            // Renderizar Lista
+            els.taskList.innerHTML = '';
+            if (tasks.length === 0) {
+                els.taskList.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-64 text-gray-400/50 animate-fadeIn">
+                        <div class="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mb-4">
+                            <i data-lucide="plus" class="w-8 h-8"></i>
+                        </div>
+                        <p class="text-lg font-medium">Todo limpio</p>
+                        <p class="text-sm">Añade una tarea para ${current.name}</p>
+                    </div>`;
+            } else {
+                tasks.forEach(task => {
+                    const div = document.createElement('div');
+                    div.className = "group flex items-center gap-3 bg-white/10 backdrop-blur-sm p-4 rounded-2xl border border-white/5 active:scale-[0.99] transition-all duration-200 animate-fadeIn";
+                    div.innerHTML = `
+                        <button onclick="window.toggleTask('${task.id}', ${task.completed})" class="flex-shrink-0 p-1 rounded-full transition-colors ${task.completed ? 'text-green-400 bg-green-400/10' : 'text-gray-400 bg-gray-700/30'}">
+                            <i data-lucide="${task.completed ? 'check-circle' : 'circle'}" class="w-6 h-6"></i>
+                        </button>
+                        <span class="flex-1 text-[15px] leading-snug text-gray-100 ${task.completed ? 'line-through text-gray-500' : ''}">${task.text}</span>
+                        <button onclick="window.deleteTask('${task.id}')" class="p-2 text-gray-500 hover:text-red-400 hover:bg-red-400/10 rounded-xl transition-colors">
+                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        </button>
+                    `;
+                    els.taskList.appendChild(div);
+                });
+            }
+            // Importante: Refrescar iconos después de insertar HTML
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        //  5. LÓGICA FIREBASE
+        // ==========================================
+        
+        async function initAuth() {
+            try {
+                if (initialToken) {
+                    await signInWithCustomToken(auth, initialToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Auth failed", err);
+                els.statusText.textContent = "Error Auth";
+                els.statusDot.className = "w-2 h-2 rounded-full bg-red-500";
+            }
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user) {
+                setupRealtimeListener(user.uid);
+            }
+        });
+
+        function setupRealtimeListener(uid) {
+            const q = query(collection(db, 'artifacts', appId, 'users', uid, 'tasks'));
+            
+            onSnapshot(q, (snapshot) => {
+                const tempTasks = {};
+                const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                
+                // Ordenar por creación
+                docs.sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
+
+                // Agrupar por mes
+                docs.forEach(t => {
+                    if (!tempTasks[t.monthKey]) tempTasks[t.monthKey] = [];
+                    tempTasks[t.monthKey].push(t);
+                });
+
+                allTasks = tempTasks;
+                
+                // Actualizar estado visual
+                els.statusDot.className = "w-2 h-2 rounded-full bg-green-500";
+                els.statusText.textContent = "Sincronizado";
+                
+                updateUI();
+            }, (error) => {
+                console.error("DB Error", error);
+                els.statusText.textContent = "Offline";
+                els.statusDot.className = "w-2 h-2 rounded-full bg-red-500";
+            });
+        }
+
+        // Exponer funciones al objeto Window para el onclick HTML
+        window.toggleTask = async (id, status) => {
+            if (!currentUser) return;
+            await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'tasks', id), { completed: !status });
+        };
+
+        window.deleteTask = async (id) => {
+            if (!currentUser) return;
+            await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'tasks', id));
+        };
+
+        // ==========================================
+        //  6. LÓGICA GEMINI (IA)
+        // ==========================================
+        async function callGemini(goal) {
+            if (!GEMINI_API_KEY) {
+                alert("Falta la API Key de Gemini en el código.");
+                return [];
+            }
+            try {
+                const response = await fetch(
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${GEMINI_API_KEY}`,
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [{
+                                    text: `Eres un experto en productividad. Objetivo: "${goal}". Genera 3 a 5 tareas muy cortas (max 6 palabras), accionables, en español. Formato lista plana, sin números ni guiones.`
+                                }]
+                            }]
+                        })
+                    }
+                );
+                const data = await response.json();
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                return text.split('\n').filter(line => line.trim().length > 0).map(l => l.replace(/^[•-]\s*/, ''));
+            } catch (e) {
+                console.error(e);
+                return [];
+            }
+        }
+
+        // ==========================================
+        //  7. EVENT LISTENERS
+        // ==========================================
+        
+        // Input y Botones
+        els.input.addEventListener('input', (e) => {
+            const val = e.target.value.trim();
+            els.addBtn.disabled = !val;
+            els.addBtn.style.opacity = !val ? "0.5" : "1";
+            
+            if (val.length > 3) {
+                els.aiBtn.classList.remove('hidden');
+                els.aiHint.classList.remove('hidden');
+            } else {
+                els.aiBtn.classList.add('hidden');
+                els.aiHint.classList.add('hidden');
+            }
+        });
+
+        // Submit Normal
+        els.form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = els.input.value.trim();
+            if (!text || !currentUser) return;
+
+            els.addBtn.disabled = true;
+            await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'tasks'), {
+                text: text,
+                completed: false,
+                monthKey: timeline[currentMonthIndex].key,
+                createdAt: serverTimestamp()
+            });
+            els.input.value = '';
+            els.input.dispatchEvent(new Event('input')); // Disparar evento para resetear estado botones
+        });
+
+        // Botón IA
+        els.aiBtn.addEventListener('click', async () => {
+            const text = els.input.value.trim();
+            if (!text) return;
+
+            const icon = els.aiBtn.querySelector('i');
+            els.aiBtn.disabled = true;
+            
+            // Cambiar icono a spinner
+            icon.setAttribute('data-lucide', 'loader-2');
+            icon.classList.add('animate-spin');
+            lucide.createIcons();
+
+            const suggestions = await callGemini(text);
+
+            // Restaurar icono
+            els.aiBtn.disabled = false;
+            icon.setAttribute('data-lucide', 'wand-2');
+            icon.classList.remove('animate-spin');
+            lucide.createIcons();
+
+            if (suggestions.length > 0) {
+                openAIModal(suggestions);
+            }
+        });
+
+        // Logica Modal IA
+        function openAIModal(items) {
+            aiProposals = items;
+            selectedAIIndices = items.map((_, i) => i); // Todos seleccionados por defecto
+            renderAIList();
+            els.aiModal.classList.remove('hidden');
+        }
+
+        function renderAIList() {
+            els.aiList.innerHTML = '';
+            aiProposals.forEach((item, idx) => {
+                const isSelected = selectedAIIndices.includes(idx);
+                const div = document.createElement('div');
+                div.className = `p-3 rounded-xl border cursor-pointer transition-all flex items-center gap-3 ${isSelected ? 'bg-pink-900/20 border-pink-500/50 text-white' : 'bg-gray-800 border-gray-700 text-gray-400'}`;
+                div.innerHTML = `
+                    <div class="w-5 h-5 rounded-full border flex items-center justify-center ${isSelected ? 'bg-pink-500 border-pink-500' : 'border-gray-500'}">
+                        ${isSelected ? '<i data-lucide="check" class="w-3 h-3 text-white"></i>' : ''}
+                    </div>
+                    <span class="text-sm">${item}</span>
+                `;
+                div.onclick = () => {
+                    if (isSelected) selectedAIIndices = selectedAIIndices.filter(i => i !== idx);
+                    else selectedAIIndices.push(idx);
+                    renderAIList();
+                };
+                els.aiList.appendChild(div);
+            });
+            lucide.createIcons();
+            els.acceptAiBtn.textContent = `Añadir ${selectedAIIndices.length} Tareas`;
+        }
+
+        els.closeAiModal.onclick = () => els.aiModal.classList.add('hidden');
+        
+        els.acceptAiBtn.onclick = async () => {
+            const tasksToAdd = aiProposals.filter((_, i) => selectedAIIndices.includes(i));
+            els.aiModal.classList.add('hidden');
+            els.input.value = '';
+            els.input.dispatchEvent(new Event('input')); // Reset UI
+
+            for (const t of tasksToAdd) {
+                await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'tasks'), {
+                    text: t,
+                    completed: false,
+                    monthKey: timeline[currentMonthIndex].key,
+                    createdAt: serverTimestamp()
+                });
+            }
+        };
+
+        // Modal Instalación
+        const toggleInstall = () => els.installModal.classList.toggle('hidden');
+        els.installBtn.onclick = toggleInstall;
+        els.closeInstallModal.onclick = toggleInstall;
+        els.closeInstallAction.onclick = toggleInstall;
+
+        // Navegación Meses
+        els.prevBtn.onclick = () => {
+            if (currentMonthIndex > 0) {
+                currentMonthIndex--;
+                updateUI();
+            }
+        };
+
+        els.nextBtn.onclick = () => {
+            if (currentMonthIndex < timeline.length - 1) {
+                currentMonthIndex++;
+                updateUI();
+            }
+        };
+
+        // Iniciar
+        initAuth();
+        updateUI(); // Render inicial
+        lucide.createIcons();
+
+    </script>
+</body>
+</html>
